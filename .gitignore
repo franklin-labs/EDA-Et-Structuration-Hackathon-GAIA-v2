@@ -1,0 +1,17 @@
+# Environnement
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+
+# Fichiers volumineux (>100MB)
+agentai/data/*.pkl
+*.pkl
+
+# OS
+.DS_Store
+Thumbs.db

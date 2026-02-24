@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriTransition - Portail Conseiller</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --sidebar-bg: #202123;
+            --sidebar-hover: #2b2c2f;
+            --chat-bg: #ffffff;
+            --user-bubble: #0071e3;
+            --bot-bubble: #f7f7f8;
+            --accent-color: #10a37f;
+            --text-main: #374151;
+            --border-light: #e5e7eb;
+            --max-content-width: 800px;
+        }
+
+        body {
+            background-color: var(--chat-bg);
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+        }
+
+        /* SIDEBAR SYMMETRY */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            padding: 12px;
+            flex-shrink: 0;
+            transition: width 0.3s ease, padding 0.3s ease;
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        .new-chat-btn {
+            border: 1px solid #4d4d4f;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s, border-color 0.2s;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .new-chat-btn:hover {
+            background-color: var(--sidebar-hover);
+            border-color: #565869;
+        }
+
+        .history-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .history-item {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #ececf1;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .history-item:hover {
+            background-color: var(--sidebar-hover);
+        }
+
+        .history-item.active {
+            background-color: #343541;
+        }
+
+        /* MAIN AREA SYMMETRY */
+        .main-container {
+            flex-grow: 1;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: white;
+            min-width: 0; /* Prevent overflow */
+        }
+
+        .chat-header {
+            width: 100%;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border-light);
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #333;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(10px);
+            z-index: 50;
+        }
+
+        .chat-history {
+            width: 100%;
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            scroll-behavior: smooth;
+        }
+
+        /* PERFECTLY SYMMETRICAL MESSAGE ROWS */
+        .message-row {
+            padding: 32px 0;
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .user-row {
+            background-color: white;
+        }
+
+        .bot-row {
+            background-color: #f7f7f8;
+            border-top: 1px solid rgba(0,0,0,0.03);
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .message-content-wrapper {
+            width: 100%;
+            max-width: var(--max-content-width);
+            padding: 0 40px;
+            display: flex;
+            gap: 24px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+            margin-top: 4px;
+        }
+
+        .user-avatar { background-color: #5436da; color: white; }
+        .bot-avatar { background-color: #10a37f; color: white; }
+
+        .message-text {
+            flex-grow: 1;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            overflow-wrap: break-word;
+            min-height: 32px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* INPUT AREA SYMMETRY */
+        .input-container {
+            width: 100%;
+            padding: 0 0 40px 0;
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(transparent, white 50%);
+            position: relative;
+        }
+
+        .input-wrapper {
+            width: 100%;
+            max-width: var(--max-content-width);
+            padding: 0 40px;
+            position: relative;
+        }
+
+        .input-box {
+            background: white;
+            border: 1px solid rgba(0,0,0,0.15);
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.05);
+            padding: 12px 16px;
+            padding-right: 50px;
+            display: flex;
+            align-items: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-box:focus-within {
+            border-color: rgba(0,0,0,0.3);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        #chat-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            max-height: 200px;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: var(--text-main);
+            background: transparent;
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 50px;
+            bottom: 60px; /* Adjusted for input-container padding */
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background: #1a7f64;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.3;
+            background: #acacbe;
+            cursor: not-allowed;
+        }
+
+        /* RESULT COMPONENTS SYMMETRY */
+        .agent-badge {
+            background: #e7f5f1;
+            color: var(--accent-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: inline-block;
+            border: 1px solid rgba(16, 163, 127, 0.2);
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .result-grid { grid-template-columns: 1fr; }
+            .message-content-wrapper, .input-wrapper { padding: 0 20px; }
+            .sidebar { position: absolute; left: 0; }
+        }
+
+        .res-mini-card {
+            background: white;
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .res-mini-card:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .res-mini-lab {
+            font-size: 0.7rem;
+            color: #6b7280;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .res-mini-val {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .progress-mini {
+            height: 6px;
+            background: #f3f4f6;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-bar-mini {
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: 10px;
+            transition: width 1s ease-out;
+        }
+
+        .simulation-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* FORM SYMMETRY */
+        .chat-form-card {
+            background: white;
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 15px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        .form-label-small {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .form-control-chat {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .form-control-chat:focus {
+            border-color: var(--accent-color);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.1);
+            outline: none;
+        }
+
+        /* STATUS DOT */
+        .status-dot { width: 8px; height: 8px; background: #9ca3af; border-radius: 50%; }
+        .status-dot.online { background: var(--accent-color); box-shadow: 0 0 8px var(--accent-color); }
+
+        /* LOADING DOTS */
+        .loading-dots { display: flex; gap: 4px; align-items: center; height: 32px; }
+        .dot { width: 5px; height: 5px; background: #acacbe; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1.1); opacity: 1; } }
+
+        /* MARKDOWN STYLE REFINEMENT */
+        .message-text h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 1.25rem; color: #111827; }
+        .message-text h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: #111827; }
+        .message-text p { margin-bottom: 1rem; }
+        .message-text p:last-child { margin-bottom: 0; }
+        .message-text ul { margin-bottom: 1rem; padding-left: 1.5rem; }
+        .message-text li { margin-bottom: 0.5rem; }
+
+        /* REASONING STEPS STYLE */
+        .reasoning-container {
+            background: #f8fafc;
+            border-left: 3px solid var(--accent-color);
+            padding: 0;
+            margin-bottom: 16px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            color: #64748b;
+            overflow: hidden;
+        }
+        .reasoning-title {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+            padding: 12px 16px;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            list-style: none;
+            outline: none;
+            user-select: none;
+        }
+        .reasoning-title::-webkit-details-marker {
+            display: none;
+        }
+        .reasoning-title::before {
+            content: "\F285"; /* Bootstrap Icons bi-caret-right-fill */
+            font-family: "bootstrap-icons";
+            transition: transform 0.2s;
+            font-size: 0.6rem;
+        }
+        details[open] .reasoning-title::before {
+            transform: rotate(90deg);
+        }
+        .reasoning-list {
+            list-style: none;
+            padding: 0 16px 12px 16px;
+            margin: 0;
+        }
+        .reasoning-list li {
+            margin-bottom: 4px;
+            display: flex;
+            gap: 8px;
+        }
+        .reasoning-list li::before {
+            content: "•";
+            color: var(--accent-color);
+        }
+
+        /* SEXY ERROR ALERT */
+        .error-alert {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 10px 0;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            animation: slideIn 0.3s ease-out;
+        }
+        .error-icon {
+            color: #f56565;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+        .error-content h4 {
+            color: #c53030;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .error-content p {
+            color: #742a2a;
+            font-size: 0.9rem;
+            margin: 0;
+            line-height: 1.4;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="new-chat-btn" onclick="startNewChat()">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouvelle discussion</span>
+        </div>
+        <div id="history-list" class="history-list">
+            <!-- Historique chargé via JS -->
+        </div>
+        <div class="mt-auto pt-3 border-top border-secondary">
+            <div class="d-flex align-items-center gap-2 small opacity-75">
+                <div id="status-dot" class="status-dot"></div>
+                <span id="status-text">Déconnecté</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-container">
+        <header class="chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-layout-sidebar" onclick="toggleSidebar()" style="cursor: pointer;"></i>
+                <span id="current-chat-title">Nouvelle discussion</span>
+            </div>
+            <div class="d-flex gap-3">
+                <i class="bi bi-share" style="cursor: pointer;"></i>
+                <i class="bi bi-three-dots" style="cursor: pointer;"></i>
+            </div>
+        </header>
+
+        <div id="chat-history" class="chat-history">
+            <!-- Messages chargés ici -->
+        </div>
+        
+        <div class="input-container">
+            <div class="input-wrapper">
+                <div class="input-box">
+                    <textarea id="chat-input" rows="1" placeholder="Posez une question sur les résultats ou demandez une simulation..." onkeypress="handleEnter(event)"></textarea>
+                    <button id="send-btn" class="send-btn" onclick="sendMessage()" disabled>
+                        <i class="bi bi-arrow-up-short fs-4"></i>
+                    </button>
+                </div>
+                <div class="text-center mt-2 small text-muted opacity-50">
+                    AgriAdvisor AI peut faire des erreurs. Envisagez de vérifier les informations importantes.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+        let currentChatId = null;
+        let chatSessions = {};
+        
+        // Setup Marked for professional rendering
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // --- SESSION MANAGEMENT ---
+        function loadSessions() {
+            const saved = localStorage.getItem('agri_chat_sessions');
+            if (saved) {
+                chatSessions = JSON.parse(saved);
+                renderHistoryList();
+            }
+            
+            if (Object.keys(chatSessions).length === 0) {
+                startNewChat();
+            } else {
+                // Load last session
+                const ids = Object.keys(chatSessions);
+                switchChat(ids[ids.length - 1]);
+            }
+        }
+
+        function saveSessions() {
+            localStorage.setItem('agri_chat_sessions', JSON.stringify(chatSessions));
+        }
+
+        function startNewChat() {
+            const id = Date.now().toString();
+            chatSessions[id] = {
+                title: "Nouvelle discussion",
+                messages: [],
+                timestamp: Date.now()
+            };
+            currentChatId = id;
+            saveSessions();
+            renderHistoryList();
+            renderMessages();
+            addWelcomeMessage();
+        }
+
+        function switchChat(id) {
+            currentChatId = id;
+            document.getElementById('current-chat-title').innerText = chatSessions[id].title;
+            renderHistoryList();
+            renderMessages();
+        }
+
+        function renderHistoryList() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            
+            const sortedIds = Object.keys(chatSessions).sort((a, b) => chatSessions[b].timestamp - chatSessions[a].timestamp);
+            
+            sortedIds.forEach(id => {
+                const item = document.createElement('div');
+                item.className = `history-item ${id === currentChatId ? 'active' : ''}`;
+                item.innerHTML = `
+                    <i class="bi bi-chat-left"></i>
+                    <span>${chatSessions[id].title}</span>
+                `;
+                item.onclick = () => switchChat(id);
+                list.appendChild(item);
+            });
+        }
+
+        function renderMessages() {
+            const history = document.getElementById('chat-history');
+            history.innerHTML = '';
+            if (chatSessions[currentChatId]) {
+                chatSessions[currentChatId].messages.forEach(msg => {
+                    displayMessage(msg.text, msg.type, msg.isHtml);
+                });
+            }
+        }
+
+        function addWelcomeMessage() {
+            if (chatSessions[currentChatId].messages.length === 0) {
+                const welcomeHtml = `
+                    <h2>Bienvenue dans votre Espace de Transition</h2>
+                    <p>Je suis votre assistant spécialisé. Pour commencer une analyse précise, veuillez configurer les données de l'exploitation ci-dessous :</p>
+                    <div class="chat-form-card">
+                        <form id="farmForm" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label-small">Filière Agricole</label>
+                                <select class="form-select form-control-chat" id="filiere">
+                                    <optgroup label="Bovins">
+                                        <option value="Bovins lait">Bovins lait</option>
+                                        <option value="Bovins viande">Bovins viande</option>
+                                        <option value="Bovins mixtes">Bovins mixtes</option>
+                                    </optgroup>
+                                    <optgroup label="Petits Ruminants">
+                                        <option value="Ovins lait">Ovins lait</option>
+                                        <option value="Ovins viande">Ovins viande</option>
+                                        <option value="Caprins lait">Caprins lait</option>
+                                    </optgroup>
+                                    <optgroup label="Cultures & Autres">
+                                        <option value="Grandes cultures">Grandes cultures</option>
+                                        <option value="Polyculture-élevage">Polyculture-élevage</option>
+                                        <option value="Maraîchage">Maraîchage</option>
+                                        <option value="Viticulture">Viticulture</option>
+                                        <option value="Arboriculture">Arboriculture</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">SAU Totale (ha)</label>
+                                <input type="number" class="form-control form-control-chat" id="sau" value="80">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">SFP (ha)</label>
+                                <input type="number" class="form-control form-control-chat" id="surf_sfp" value="60">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">UGB Totaux</label>
+                                <input type="number" class="form-control form-control-chat" id="ugb" value="60">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">Nb Vaches (VL)</label>
+                                <input type="number" class="form-control form-control-chat" id="nb_vl" value="45">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">Herbe (ha)</label>
+                                <input type="number" class="form-control form-control-chat" id="surf_herbe" value="40">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">Maïs Fourrage (ha)</label>
+                                <input type="number" class="form-control form-control-chat" id="surf_mais" value="15">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label-small">UMO Totaux</label>
+                                <input type="number" step="0.1" class="form-control form-control-chat" id="umo" value="2.0">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary w-100 fw-bold rounded-pill">Analyser l'Exploitation</button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+                addMessage(welcomeHtml, 'bot', true);
+                
+                // Re-attach form listener since we just added it to the DOM
+                setTimeout(() => {
+                    const form = document.getElementById('farmForm');
+                    if (form) {
+                        form.addEventListener('submit', handleFormSubmit);
+                    }
+                }, 100);
+            }
+        }
+
+        // --- MESSAGE RENDERING ---
+        function displayMessage(text, type, isHtml = false) {
+            const history = document.getElementById('chat-history');
+            const row = document.createElement('div');
+            row.className = `message-row ${type}-row`;
+            
+            const avatarClass = type === 'user' ? 'user-avatar' : 'bot-avatar';
+            const avatarIcon = type === 'user' ? 'bi-person-fill' : 'bi-robot';
+            
+            row.innerHTML = `
+                <div class="message-content-wrapper">
+                    <div class="avatar ${avatarClass}">
+                        <i class="bi ${avatarIcon}"></i>
+                    </div>
+                    <div class="message-text">
+                        ${isHtml ? text : (type === 'bot' ? marked.parse(text) : text)}
+                    </div>
+                </div>
+            `;
+            
+            history.appendChild(row);
+            history.scrollTop = history.scrollHeight;
+            return row;
+        }
+
+        function addMessage(text, type, isHtml = false) {
+            if (chatSessions[currentChatId]) {
+                chatSessions[currentChatId].messages.push({ text, type, isHtml });
+                saveSessions();
+            }
+            displayMessage(text, type, isHtml);
+        }
+
+        function addThinkingMessage() {
+            const history = document.getElementById('chat-history');
+            const row = document.createElement('div');
+            row.className = `message-row bot-row`;
+            row.id = 'thinking-' + Date.now();
+            
+            row.innerHTML = `
+                <div class="message-content-wrapper">
+                    <div class="avatar bot-avatar">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <div class="message-text">
+                        <div class="loading-dots">
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            history.appendChild(row);
+            history.scrollTop = history.scrollHeight;
+            return row.id;
+        }
+
+        // --- HANDLERS ---
+        async function checkConnection() {
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            try {
+                const response = await fetch(`${API_BASE}/`);
+                if (response.ok) {
+                    statusDot.classList.add('online');
+                    statusText.innerText = 'Connecté';
+                }
+            } catch (e) {
+                statusDot.classList.remove('online');
+                statusText.innerText = 'Déconnecté';
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            if (sidebar.style.width === '0px') {
+                sidebar.style.width = 'var(--sidebar-width)';
+                sidebar.style.padding = '12px';
+            } else {
+                sidebar.style.width = '0px';
+                sidebar.style.padding = '0';
+            }
+        }
+
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        chatInput.addEventListener('input', () => {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = (chatInput.scrollHeight) + 'px';
+            sendBtn.disabled = chatInput.value.trim() === '';
+        });
+
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const msg = chatInput.value.trim();
+            if (!msg) return;
+
+            const isFirstMessage = chatSessions[currentChatId].messages.length <= 1; // 1 because of welcome message
+
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            sendBtn.disabled = true;
+
+            addMessage(msg, 'user');
+
+            const thinkingId = addThinkingMessage();
+
+            // Context extraction
+            const context = {
+                filiere: document.getElementById('filiere')?.value || "Bovins lait",
+                sau: parseFloat(document.getElementById('sau')?.value || 80),
+                umo: parseFloat(document.getElementById('umo')?.value || 2.0),
+                ugb: parseFloat(document.getElementById('ugb')?.value || 60),
+                nb_vl: parseFloat(document.getElementById('nb_vl')?.value || 45),
+                surf_sfp: parseFloat(document.getElementById('surf_sfp')?.value || 60),
+                surf_herbe: parseFloat(document.getElementById('surf_herbe')?.value || 40),
+                surf_mais: parseFloat(document.getElementById('surf_mais')?.value || 15),
+                is_first_message: isFirstMessage
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message: msg, context: context })
+                });
+                const data = await response.json();
+                document.getElementById(thinkingId).remove();
+                
+                // Handle Auto-Title
+                if (data.suggested_title && chatSessions[currentChatId]) {
+                    chatSessions[currentChatId].title = data.suggested_title;
+                    document.getElementById('current-chat-title').innerText = data.suggested_title;
+                    renderHistoryList();
+                    saveSessions();
+                }
+
+                let cleanResponse = data.response;
+                let agentName = "Assistant";
+                const isError = cleanResponse.includes("Désolé") && (cleanResponse.includes("quota") || cleanResponse.includes("technique"));
+
+                const match = data.response.match(/^\[(.*?)\]/);
+                if (match) {
+                    agentName = match[1];
+                    cleanResponse = data.response.replace(/^\[.*?\]/, '').trim();
+                }
+
+                let botHtml = "";
+                if (isError) {
+                    botHtml = `
+                        <div class="error-alert">
+                            <div class="error-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                            <div class="error-content">
+                                <h4>Service Temporairement Saturé</h4>
+                                <p>${cleanResponse}</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    botHtml = `
+                        <div class="agent-badge">${agentName}</div>
+                        ${data.reasoning_steps ? `
+                            <details class="reasoning-container" open>
+                                <summary class="reasoning-title"><i class="bi bi-lightbulb"></i> Étapes de réflexion</summary>
+                                <ul class="reasoning-list">
+                                    ${data.reasoning_steps.map(s => `<li>${s}</li>`).join('')}
+                                </ul>
+                            </details>
+                        ` : ''}
+                        <div class="bot-text">${marked.parse(cleanResponse)}</div>
+                        ${data.suggested_actions ? `<div class="simulation-actions mt-3">
+                            ${data.suggested_actions.map(a => `<button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="quickSend('${a}')">${a}</button>`).join('')}
+                        </div>` : ''}
+                    `;
+                }
+                addMessage(botHtml, 'bot', true);
+            } catch (e) {
+                document.getElementById(thinkingId).remove();
+                addMessage("Erreur de connexion à l'assistant.", 'bot');
+            }
+        }
+
+        function quickSend(text) {
+            chatInput.value = text;
+            chatInput.dispatchEvent(new Event('input'));
+            sendMessage();
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const payload = {
+                region: "Bretagne",
+                filiere: document.getElementById('filiere').value,
+                sau: parseFloat(document.getElementById('sau').value),
+                umo: parseFloat(document.getElementById('umo').value),
+                ugb: parseFloat(document.getElementById('ugb').value),
+                nb_vl: parseFloat(document.getElementById('nb_vl').value),
+                surface_sfp: parseFloat(document.getElementById('surf_sfp').value),
+                surface_herbe_pp: parseFloat(document.getElementById('surf_herbe').value),
+                surface_herbe_pt: 0,
+                surface_mais: parseFloat(document.getElementById('surf_mais').value),
+                surface_culture: parseFloat(document.getElementById('sau').value) - parseFloat(document.getElementById('surf_sfp').value),
+                part_herbe: (parseFloat(document.getElementById('surf_herbe').value) / parseFloat(document.getElementById('surf_sfp').value)) * 100
+            };
+
+            const thinkingId = addThinkingMessage();
+
+            try {
+                const response = await fetch(`${API_BASE}/predict`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                document.getElementById(thinkingId).remove();
+
+                const resultsHtml = `
+                    <div class="agent-badge">Analyseur de Système</div>
+                    <h3 class="mb-4 text-dark fw-bold">Résultats de l'Analyse : <span class="text-primary">${data.current_ktype}</span></h3>
+                    <div class="result-grid mb-4">
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Autonomie</div>
+                            <div class="res-mini-val">${Math.round(data.current_state.autonomie_fourragere_estimee)}%</div>
+                            <div class="progress-mini"><div class="progress-bar-mini" style="width: ${data.current_state.autonomie_fourragere_estimee}%"></div></div>
+                        </div>
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Carbone</div>
+                            <div class="res-mini-val">${Math.round(data.current_state.carbon_footprint)} t</div>
+                            <div class="progress-mini"><div class="progress-bar-mini bg-success" style="width: ${Math.min(100, (data.current_state.carbon_footprint/1000)*100)}%"></div></div>
+                        </div>
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Biodiversité</div>
+                            <div class="res-mini-val">${data.current_state.biodiversity_score}/10</div>
+                            <div class="progress-mini"><div class="progress-bar-mini bg-info" style="width: ${data.current_state.biodiversity_score*10}%"></div></div>
+                        </div>
+                    </div>
+                    <div class="simulation-actions">
+                        <button class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" onclick="quickSimulate(10)">
+                            <i class="bi bi-graph-up-arrow me-1"></i> Simuler +10% Herbe
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="quickSimulate(-10)">
+                            <i class="bi bi-graph-down-arrow me-1"></i> Simuler -10% Herbe
+                        </button>
+                    </div>
+                `;
+                addMessage(resultsHtml, 'bot', true);
+                
+                // Trigger agent commentary
+                sendMessageWithContext("Analyse ces résultats techniques et propose des pistes d'amélioration stratégiques.", payload, data.current_ktype);
+            } catch (e) {
+                document.getElementById(thinkingId).remove();
+                addMessage("Erreur lors de l'analyse technique.", 'bot');
+            }
+        }
+
+        async function quickSimulate(delta) {
+            const surfHerbe = parseFloat(document.getElementById('surf_herbe').value);
+            const surfSfp = parseFloat(document.getElementById('surf_sfp').value);
+            const currentPartHerbe = (surfHerbe / surfSfp) * 100;
+            const target = currentPartHerbe + delta;
+            
+            const payload = {
+                region: "Bretagne",
+                filiere: document.getElementById('filiere').value,
+                sau: parseFloat(document.getElementById('sau').value),
+                umo: parseFloat(document.getElementById('umo').value),
+                ugb: parseFloat(document.getElementById('ugb').value),
+                nb_vl: parseFloat(document.getElementById('nb_vl').value),
+                surface_sfp: surfSfp,
+                surface_herbe_pp: surfHerbe,
+                surface_herbe_pt: 0,
+                surface_culture: parseFloat(document.getElementById('sau').value) - surfSfp,
+                part_herbe: currentPartHerbe
+            };
+
+            const thinkingId = addThinkingMessage();
+
+            try {
+                const response = await fetch(`${API_BASE}/simulate?target_part_herbe=${target}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                document.getElementById(thinkingId).remove();
+
+                const sim = data.simulated_state;
+                const resultsHtml = `
+                    <div class="agent-badge">Simulation</div>
+                    <h3 class="mb-3">Impact Scenario : ${delta > 0 ? '+' : ''}${delta}% Herbe</h3>
+                    <div class="result-grid">
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Autonomie</div>
+                            <div class="res-mini-val">${Math.round(sim.autonomie_fourragere_estimee)}%</div>
+                            <div class="small ${data.delta_autonomy >= 0 ? 'text-success' : 'text-danger'}">
+                                ${data.delta_autonomy >= 0 ? '↑' : '↓'} ${Math.abs(data.delta_autonomy).toFixed(1)} pts
+                            </div>
+                        </div>
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Carbone</div>
+                            <div class="res-mini-val">${Math.round(sim.carbon_footprint)} t</div>
+                            <div class="small ${data.delta_carbon <= 0 ? 'text-success' : 'text-danger'}">
+                                ${data.delta_carbon <= 0 ? '↓' : '↑'} ${Math.abs(data.delta_carbon).toFixed(1)} t
+                            </div>
+                        </div>
+                        <div class="res-mini-card">
+                            <div class="res-mini-lab">Biodiversité</div>
+                            <div class="res-mini-val">${sim.biodiversity_score}/10</div>
+                            <div class="small text-success">↑ Amélioré</div>
+                        </div>
+                    </div>
+                `;
+                addMessage(resultsHtml, 'bot', true);
+                sendMessageWithContext(`Commente cet impact de passage à ${target.toFixed(1)}% d'herbe.`, payload, data.current_ktype);
+            } catch (e) {
+                document.getElementById(thinkingId).remove();
+                addMessage("Erreur de simulation.", 'bot');
+            }
+        }
+
+        async function sendMessageWithContext(msg, context, ktype) {
+            const thinkingId = addThinkingMessage();
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        message: msg, 
+                        context: {...context, current_ktype: ktype} 
+                    })
+                });
+                const data = await response.json();
+                document.getElementById(thinkingId).remove();
+                
+                let cleanResponse = data.response;
+                let agentName = "Assistant";
+                const isError = cleanResponse.includes("Désolé") && (cleanResponse.includes("quota") || cleanResponse.includes("technique"));
+
+                const match = data.response.match(/^\[(.*?)\]/);
+                if (match) {
+                    agentName = match[1];
+                    cleanResponse = data.response.replace(/^\[.*?\]/, '').trim();
+                }
+
+                let botHtml = "";
+                if (isError) {
+                    botHtml = `
+                        <div class="error-alert">
+                            <div class="error-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                            <div class="error-content">
+                                <h4>Service Temporairement Saturé</h4>
+                                <p>${cleanResponse}</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    botHtml = `
+                        <div class="agent-badge">${agentName}</div>
+                        <div class="bot-text">${marked.parse(cleanResponse)}</div>
+                    `;
+                }
+                addMessage(botHtml, 'bot', true);
+            } catch (e) {
+                document.getElementById(thinkingId).remove();
+            }
+        }
+
+        // Initialize
+        checkConnection();
+        loadSessions();
+    </script>
+</body>
+</html>
